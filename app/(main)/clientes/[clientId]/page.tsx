@@ -10,6 +10,7 @@ import {
   FolderKanban,
   History,
   KanbanSquare,
+  KeyRound,
   ListTodo,
   Mail,
   MessageCircle,
@@ -45,6 +46,8 @@ import { CamposEstadoServicio } from '@/components/campos'
 import { CamposServicio } from '@/components/clientes/campos-servicio'
 import { FormCliente } from '@/components/clientes/form-cliente'
 import { Contratos } from '@/components/clientes/contratos'
+import { CamposCredencial, Credenciales } from '@/components/clientes/credenciales'
+import { guardarCredencial } from '@/actions/credenciales'
 import { Historial } from '@/components/clientes/historial'
 import { VincularOportunidad } from '@/components/clientes/vincular-oportunidad'
 import { CamposTarea } from '@/components/tareas/campos-tarea'
@@ -68,7 +71,7 @@ export default async function ClientePage({
   const { data: cliente } = await supabase.from('clientes').select('*').eq('id', clientId).maybeSingle()
   if (!cliente) notFound()
 
-  const [{ data: proyectos }, { data: contratos }, { data: eventos }, { data: tareas }, oportunidades] = await Promise.all([
+  const [{ data: proyectos }, { data: contratos }, { data: eventos }, { data: tareas }, oportunidades, { data: credencialesRows }] = await Promise.all([
     supabase.from('proyectos').select('*').eq('cliente_id', clientId).order('created_at'),
     supabase.from('contratos').select('*').eq('cliente_id', clientId),
     supabase
@@ -90,7 +93,14 @@ export default async function ClientePage({
             }))
           )
           .catch(() => []),
+    supabase.from('cliente_credenciales').select('*').eq('cliente_id', clientId).order('servicio'),
   ])
+
+  // La contraseña cifrada no sale del servidor: se descifra a petición (verPassword).
+  const credenciales = (credencialesRows ?? []).map(({ password_cifrada, ...c }) => ({
+    ...c,
+    tiene_password: password_cifrada != null,
+  }))
 
   const hoy = hoyISO()
   const servicios = (proyectos ?? []).slice().sort((a, b) => ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado])
@@ -381,6 +391,26 @@ export default async function ClientePage({
                 ))}
               </ul>
             )}
+          </Card>
+
+          <Card>
+            <CardTitle
+              icon={<KeyRound size={17} />}
+              action={
+                <FormDialogo
+                  titulo="Nuevo acceso"
+                  trigger={<><Plus size={15} />Acceso</>}
+                  triggerSize="sm"
+                  action={guardarCredencial}
+                  submitLabel="Guardar acceso"
+                >
+                  <CamposCredencial clienteId={cliente.id} />
+                </FormDialogo>
+              }
+            >
+              Accesos y contraseñas
+            </CardTitle>
+            <Credenciales clienteId={cliente.id} credenciales={credenciales} />
           </Card>
 
           <Card>

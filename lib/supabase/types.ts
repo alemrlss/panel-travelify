@@ -190,6 +190,21 @@ export type Documento = {
 
 type DocumentoEscribible = Omit<Documento, 'busqueda'>
 
+export type ClienteCredencial = {
+  id: string
+  cliente_id: string
+  servicio: string
+  url: string | null
+  usuario: string | null
+  password_cifrada: string | null // AES-256-GCM, ver lib/cifrado.ts
+  notas: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** Lo que llega al navegador: sin la contraseña, solo si existe. */
+export type CredencialPublica = Omit<ClienteCredencial, 'password_cifrada'> & { tiene_password: boolean }
+
 // Las filas son `type` (no `interface`): supabase-js exige Row asignable a
 // Record<string, unknown>, y una interface no lo es — todo resuelve a never.
 // Insert: columnas con default (id, created_at, ...) opcionales; las columnas
@@ -214,6 +229,7 @@ export interface Database {
         'cliente_id' | 'nombre' | 'archivo_path' | 'mime' | 'tamano_bytes' | 'fecha_inicio' | 'fecha_fin'
       >
       cliente_eventos: Tabla<ClienteEvento, ClienteEvento, 'cliente_id' | 'tipo' | 'descripcion'>
+      cliente_credenciales: Tabla<ClienteCredencial, ClienteCredencial, 'cliente_id' | 'servicio'>
       documentos: Tabla<Documento, DocumentoEscribible, 'slug' | 'titulo'>
       lead_notas: Tabla<LeadNota, LeadNota, 'ghl_contact_id' | 'texto'>
       oportunidades_perdidas: Tabla<OportunidadPerdida, OportunidadPerdida, 'ghl_opportunity_id' | 'nombre' | 'motivo'>

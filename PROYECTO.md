@@ -206,6 +206,11 @@ supabase/seed.sql             Alta del usuario en team_members
   role (`lib/supabase/admin.ts`) solo para setup.
 - Rol único `administrador`; `requireUser()` en cada página y Server Action.
 - Errores de GHL: detalle en el log del servidor, mensaje genérico en la UI.
+- **Accesos y contraseñas de clientes** (`cliente_credenciales`, migración 0014): tarjeta en la
+  ficha del cliente. La contraseña se cifra en el servidor con AES-256-GCM (`lib/cifrado.ts`, clave
+  `CREDENCIALES_KEY`, 32 bytes base64) y nunca va al navegador en el listado: solo `tiene_password`;
+  ver/copiar llama a `verPassword(id)`. Si se pierde o cambia la clave, las guardadas no se pueden
+  descifrar. No se apuntan en el historial.
 
 ## Identidad visual
 
