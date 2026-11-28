@@ -48,6 +48,7 @@ import { FormCliente } from '@/components/clientes/form-cliente'
 import { Contratos } from '@/components/clientes/contratos'
 import { CamposCredencial, Credenciales } from '@/components/clientes/credenciales'
 import { guardarCredencial } from '@/actions/credenciales'
+import { ExportarCredenciales } from '@/components/clientes/exportar-credenciales'
 import { Historial } from '@/components/clientes/historial'
 import { VincularOportunidad } from '@/components/clientes/vincular-oportunidad'
 import { CamposTarea } from '@/components/tareas/campos-tarea'
@@ -397,15 +398,18 @@ export default async function ClientePage({
             <CardTitle
               icon={<KeyRound size={17} />}
               action={
-                <FormDialogo
-                  titulo="Nuevo acceso"
-                  trigger={<><Plus size={15} />Acceso</>}
-                  triggerSize="sm"
-                  action={guardarCredencial}
-                  submitLabel="Guardar acceso"
-                >
-                  <CamposCredencial clienteId={cliente.id} />
-                </FormDialogo>
+                <div className="flex items-center gap-1">
+                  {credenciales.length > 0 && <ExportarCredenciales clienteId={cliente.id} />}
+                  <FormDialogo
+                    titulo="Nuevo acceso"
+                    trigger={<><Plus size={15} />Acceso</>}
+                    triggerSize="sm"
+                    action={guardarCredencial}
+                    submitLabel="Guardar acceso"
+                  >
+                    <CamposCredencial clienteId={cliente.id} />
+                  </FormDialogo>
+                </div>
               }
             >
               Accesos y contraseñas

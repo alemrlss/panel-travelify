@@ -84,3 +84,49 @@ export async function verPassword(id: string): Promise<{ password?: string; erro
     return { error: 'No se pudo descifrar (¿cambió CREDENCIALES_KEY?)' }
   }
 }
+
+/**
+ * Todos los accesos del cliente en texto plano, listos para enviárselos.
+ * Se descifran solo cuando se pide la exportación, nunca al cargar la ficha.
+ */
+export async function exportarCredenciales(
+  clienteId: string
+): Promise<{ texto?: string; archivo?: string; error?: string }> {
+  await requireUser()
+  if (!z.string().uuid().safeParse(clienteId).success) return { error: 'Cliente no válido' }
+  const supabase = await createClient()
+  const [{ data: cliente }, { data: filas, error }] = await Promise.all([
+    supabase.from('clientes').select('empresa').eq('id', clienteId).maybeSingle(),
+    supabase.from('cliente_credenciales').select('*').eq('cliente_id', clienteId).order('servicio'),
+  ])
+  if (error || !cliente) return { error: 'No se pudieron leer los accesos' }
+  if (!filas || filas.length === 0) return { error: 'Este cliente no tiene accesos guardados' }
+
+  const bloques: string[] = []
+  for (const c of filas) {
+    let password = ''
+    if (c.password_cifrada) {
+      try {
+        password = descifrar(c.password_cifrada)
+      } catch {
+        return { error: `No se pudo descifrar «${c.servicio}» (¿cambió CREDENCIALES_KEY?)` }
+      }
+    }
+    const lineas = [c.servicio.toUpperCase()]
+    if (c.url) lineas.push(`Enlace: ${c.url}`)
+    if (c.usuario) lineas.push(`Usuario: ${c.usuario}`)
+    if (c.password_cifrada) lineas.push(`Contraseña: ${password}`)
+    if (c.notas) lineas.push(`Notas: ${c.notas}`)
+    bloques.push(lineas.join('\n'))
+  }
+
+  const fecha = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const texto = [`Accesos de ${cliente.empresa} · ${fecha}`, ...bloques].join('\n\n') + '\n'
+  const slug = cliente.empresa
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return { texto, archivo: `accesos-${slug || 'cliente'}.txt` }
+}
